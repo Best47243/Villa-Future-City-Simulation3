@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Future City Villa PV 3D Simulation – SOE ENGINEERING</title>
+<style>
+/* Same family as the SOE plant simulations: control-room glass over a live 3D scene */
+:root{--ink:#0E1A2B;--navy:#253858;--or:#F47920;--panel:rgba(10,20,34,.88);--line:rgba(255,255,255,.14);--txt:#E8EDF3;--mut:#9FB0C4;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0A1422;color:var(--txt);font-family:"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;display:block;touch-action:none}
+.top{position:fixed;top:max(10px,env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));right:calc(372px + env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:8px;z-index:6;pointer-events:none}
+.brand{display:flex;align-items:center;gap:12px;background:var(--panel);padding:8px 14px;border-radius:8px;border:1px solid var(--line);pointer-events:auto;width:max-content;max-width:100%}
+.brand img{height:36px;display:block;background:#fff;border-radius:4px;padding:2px 4px}
+.brand .t{border-left:1px solid var(--line);padding-left:12px;min-width:0}
+.brand .t b{display:block;font-size:15px;letter-spacing:.02em}
+.brand .t span{font-size:11px;color:var(--mut);letter-spacing:.06em}
+#modes{display:flex;gap:6px;overflow-x:auto;pointer-events:auto;padding-bottom:2px;max-width:100%}
+#modes button{flex:none;background:var(--panel);font-size:13px;padding:8px 12px}
+#modes button.on,#hud button.on{background:var(--or);color:var(--ink);border-color:var(--or)}
+#side{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:12px;width:350px;background:var(--panel);border:1px solid var(--line);border-radius:8px;z-index:5;overflow:auto;padding:14px 16px}
+#side h3{margin:16px 0 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--or)}
+#side h3:first-child,.pane h3:first-child{margin-top:0}
+#side p{font-size:12.5px;color:var(--mut);line-height:1.5;margin:6px 0}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:13px}
+.kv span:nth-child(2n){font-family:Consolas,"IBM Plex Mono",monospace;color:#fff;text-align:right;white-space:nowrap}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+button{font:inherit;font-size:12.5px;background:rgba(255,255,255,.08);color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:7px 8px;cursor:pointer;text-align:left}
+button:hover{background:rgba(255,255,255,.16)}
+button.on{background:var(--or);color:var(--ink);border-color:var(--or);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:1px}
+label.rng{display:block;font-size:12.5px;color:var(--mut);margin:8px 0 2px}
+label.rng b{color:#fff;font-family:Consolas,monospace;float:right}
+input[type=range]{width:100%;accent-color:var(--or)}
+input[type=number],select{width:100%;background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);border-radius:5px;padding:6px 8px;font:inherit;font-size:13px}
+.live{background:rgba(244,121,32,.12);border:1px solid rgba(244,121,32,.5);border-radius:6px;padding:10px;margin-top:10px}
+.big{font-size:34px;font-weight:700;color:#fff;line-height:1.1;font-family:Consolas,monospace}.big small{font-size:14px;color:var(--mut);margin-left:6px}
+canvas.ch{width:100%;height:auto;display:block;margin-top:6px;border-radius:4px;background:rgba(0,0,0,.25)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.bar{display:grid;grid-template-columns:120px 1fr 58px;gap:6px;align-items:center;font-size:12px;margin:5px 0}.bar div{height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--or)}.bar b{text-align:right;font-family:Consolas,monospace;font-weight:400}
+.scale{height:10px;border-radius:5px;background:linear-gradient(90deg,#2fbf71,#f2c94c,#eb5757);margin:6px 0 2px}.scale+div{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
+#hud{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:12px;display:flex;gap:6px;flex-wrap:wrap;z-index:6;right:calc(372px + env(safe-area-inset-right,0px))}
+#hud button{background:var(--panel);font-size:12px}
+#compass{position:fixed;right:calc(380px + env(safe-area-inset-right,0px));top:max(14px,env(safe-area-inset-top,0px));width:64px;height:64px;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:50%}
+.labels{position:fixed;inset:0;pointer-events:none;z-index:3}
+.lbl{position:absolute;transform:translate(-50%,-100%);background:rgba(10,20,34,.82);border:1px solid var(--line);color:#fff;font-size:12px;padding:3px 8px;border-radius:4px;white-space:nowrap}
+.lbl.o{border-color:var(--or)}.lbl.d{background:rgba(244,121,32,.9);color:#0E1A2B;font-weight:600;border:0}
+.chk{display:flex;gap:8px;align-items:center;font-size:12.5px;margin-top:8px;color:var(--txt)}
+#bPanel{display:none;width:100%;margin-bottom:8px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#0A1422;z-index:20;font-size:14px;color:var(--mut)}
+body.still #side,body.still .top,body.still #hud,body.still #compass,body.still .labels{display:none}
+@media (max-width:900px){
+ .top{right:12px}#side{top:auto;left:8px;right:8px;width:auto;height:46vh;bottom:8px}#hud{right:12px;bottom:calc(46vh + 16px)}#compass{right:12px;top:auto;bottom:calc(46vh + 60px)}
+ #bPanel{display:block}#side.min{height:52px;overflow:hidden}#side.min ~ #hud{bottom:68px}
+ .brand .t span{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="labels" id="labels"></div>
+<div id="load">Loading the 3D model…</div>
+<div class="top">
+ <div class="brand"><img id="lgS" alt="SOE ENGINEERING">
+  <div class="t"><b>Future City Villa rooftop PV – 3D simulation</b><span id="sub">100 panels · 645 Wp · 64.5 kWp · 20° tilt · 150° · Deye 100 kW hybrid · 192 kWh battery · Erbil</span></div></div>
+ <nav id="modes" aria-label="Simulation modes">
+  <button data-mode="plant" class="on">Sun &amp; power</button><button data-mode="shade">Shading</button><button data-mode="energy">Energy &amp; savings</button>
+  <button data-mode="batt">Battery &amp; backup</button><button data-mode="struct">Structure</button><button data-mode="dust">Dust &amp; cleaning</button>
+ </nav>
+</div>
+<svg id="compass" viewBox="-32 -32 64 64" aria-label="Compass"><g id="cmpR"><circle r="27" fill="none" stroke="rgba(255,255,255,.25)"/><path d="M0,-25 L6,0 L0,-4 L-6,0Z" fill="#F47920"/><path d="M0,25 L6,0 L0,4 L-6,0Z" fill="#9FB0C4"/><text y="-15" x="0" fill="#fff" font-size="9" text-anchor="middle" font-weight="700" transform="translate(0,-2)">N</text></g></svg>
+
+<aside id="side">
+ <button id="bPanel">Panel ▾</button>
+ <section class="pane" data-pane="plant">
+  <h3>Sun &amp; power</h3>
+  <label class="rng" for="day">Date <b id="dayv"></b></label><input id="day" type="range" min="1" max="365" value="172">
+  <label class="rng" for="hour">Local time (UTC+3) <b id="hourv"></b></label><input id="hour" type="range" min="4.5" max="20" step="0.05" value="12">
+  <div class="btns" style="margin-top:8px"><button id="play">▶ Play day</button><button id="d21">21 Dec (shortest day)</button><button id="j21">21 Jun (longest day)</button><button id="m21">21 Mar</button></div>
+  <div class="live">
+   <div class="kv"><span>Sun height / direction</span><span id="sunv">–</span><span>Air / panel temperature</span><span id="tmpv">–</span><span>Panels in shade now</span><span id="shv">–</span></div>
+   <div style="margin-top:6px;font-size:12px;color:var(--mut)">AC power from the panels (hour-by-hour simulation)</div>
+   <div class="big" id="pw">–<small>kW</small></div>
+   <canvas id="chart" class="ch" width="640" height="230"></canvas>
+   <div class="leg" id="leg"></div>
+   <div class="kv" style="margin-top:6px"><span>Energy this day</span><span id="ed">–</span><span>CO₂ avoided this day</span><span id="edq">–</span></div>
+  </div>
+  <h3>System data</h3>
+  <div class="kv"><span>DC capacity</span><span>64.50 kWp</span><span>Panels LONGi 645 Wp</span><span>100</span><span>Tilt / facing</span><span>20° / 150°</span>
+   <span>Main roof table</span><span>72 · 4 × 18</span><span>Raised canopy table</span><span>22 · 2 × 11</span><span>Lower terrace table</span><span>6 · 1 × 6</span>
+   <span>Hybrid inverter (AC)</span><span>100 kW</span><span>Battery (LiFePO4)</span><span>2 × 96 = 192 kWh</span><span>Electricity per year</span><span id="eyear">–</span></div>
+  <p>Drag to orbit, right-drag to pan, scroll to zoom. The sun, shadows and power follow the real sun path at the villa (36.2400° N, 44.0735° E).</p>
+ </section>
+
+ <section class="pane" data-pane="shade" hidden>
+  <h3>Shading – live</h3>
+  <p>Each panel is coloured by the share of its direct sunlight lost to shade at the chosen hour (calculated in 3D for all 144 cells of every panel, three sun positions per hour, every hour of the year).</p>
+  <label class="rng" for="day2">Date <b id="dayv2"></b></label><input id="day2" type="range" min="1" max="365" value="172">
+  <label class="rng" for="hour2">Local time <b id="hourv2"></b></label><input id="hour2" type="range" min="4.5" max="20" step="0.05" value="12">
+  <div class="btns" style="margin-top:8px"><button id="shLive" class="on">Shade now</button><button id="shYear">Shading over the year</button></div>
+  <div class="scale"></div><div><span>in full sun</span><span>half lost</span><span>all direct sun lost</span></div>
+  <div class="live"><div class="kv"><span>Panels with any shade</span><span id="shn">–</span><span>Sun height / direction</span><span id="sunv2">–</span></div></div>
+  <h3>Yearly shading loss by table</h3>
+  <div id="shBars"></div>
+  <p id="shTxt"></p>
+ </section>
+
+ <section class="pane" data-pane="energy" hidden>
+  <h3>Energy &amp; savings</h3>
+  <label class="rng" for="cons">Villa consumption, kWh per month (average) <b id="consv"></b></label><input id="cons" type="range" min="500" max="12000" step="100" value="4000">
+  <label class="chk"><input type="checkbox" id="exp"> Surplus can be exported to the grid</label>
+  <div class="live">
+   <div class="kv"><span>Electricity from the panels / year</span><span id="k1">–</span><span>Per month / day</span><span id="k2">–</span><span>Used by the villa (direct + battery)</span><span id="k8">–</span><span>Grid bill saved per year</span><span id="k3">–</span><span>Saved per month</span><span id="k4">–</span><span>Specific yield</span><span id="k5">–</span><span>Performance ratio</span><span id="k6">–</span><span>CO₂ not emitted</span><span id="k7">–</span></div>
+  </div>
+  <h3>Month by month</h3>
+  <canvas id="mchart" class="ch" width="640" height="240"></canvas>
+  <div class="leg"><span><i style="background:#3987e5"></i>Panels</span><span><i style="background:#F47920"></i>Villa consumption</span></div>
+  <h3>25 years</h3>
+  <div class="kv"><span>Electricity in 25 years</span><span id="l1">–</span><span>Bill saved in 25 years (today's tariff)</span><span id="l2">–</span></div>
+  <p>Bill saved is calculated month by month with the KRG Runaki household tariff: 72 / 108 / 175 / 265 / 350 IQD per kWh for the 0–400 / 400–800 / 800–1,200 / 1,200–1,600 / above 1,600 kWh steps. Panel output falls 1 % in year 1 and 0.35 % a year after (LONGi warranty).</p>
+ </section>
+
+ <section class="pane" data-pane="batt" hidden>
+  <h3>Battery &amp; backup</h3>
+  <p>2 × Genex Green Tower-X-HV-460V206Ah (LiFePO4, 460.8 V, 96 kWh each) on the two battery inputs of the Deye hybrid inverter. Usable 172.8 kWh (90 % depth of discharge, datasheet); the Deye limits each stack to 100 A (about 46 kW).</p>
+  <label class="rng" for="out">Grid off, hours per day (from 18:00) <b id="outv"></b></label><input id="out" type="range" min="0" max="16" value="0">
+  <div class="live">
+   <div class="kv"><span>Battery state now</span><span id="b1">–</span><span>Battery cycles per year</span><span id="b2">–</span><span>Villa needs covered by solar + battery</span><span id="b3">–</span><span>Hours of grid outage covered</span><span id="b4">–</span><span>Backup at night, 10 kW load (full battery)</span><span id="b5">–</span></div>
+   <canvas id="bchart" class="ch" width="640" height="250"></canvas>
+   <div class="leg"><span><i style="background:#3987e5"></i>Panels</span><span><i style="background:#F47920"></i>Villa load</span><span><i style="background:#2fbf71"></i>Battery charge %</span><span><i style="background:rgba(235,87,87,.6)"></i>Grid off</span></div>
+  </div>
+  <p>The load uses the consumption set in <b>Energy &amp; savings</b> and a typical Erbil villa day (air-conditioning in the afternoon and evening in summer, heating in the evening in winter). Battery charge and discharge efficiency 96 % each way. The typical year is built from average days; on runs of cloudy winter days the villa will take more from the grid than shown.</p>
+ </section>
+
+ <section class="pane" data-pane="struct" hidden>
+  <h3>How the system is built</h3>
+  <p>All steel members are Michano galvanised square tube 40 × 40 × 2 mm: rafters with four posts (main table), three posts (raised canopy) or two posts (lower terrace), purlins under the panels, diagonals and X-bracing. Each of the 49 posts stands on a precast concrete block (400 × 400 × 400 mm) sitting on the roof slab; the steel base plate is fixed to the top of the block with four M16 chemical anchors.</p>
+  <div class="btns"><button id="xray">Show frames only</button><button id="labelsT" class="on">Labels on</button></div>
+  <h3>Views</h3>
+  <div class="btns"><button data-cam="frame">End frame</button><button data-cam="under">Under the main table</button><button data-cam="main">Main roof table</button><button data-cam="canopy">Raised canopy table</button><button data-cam="lower">Lower terrace table</button></div>
+  <h3>Key facts</h3>
+  <div class="kv"><span>Panel tilt / facing</span><span>20° / 150°</span><span>Panels up the slope</span><span>4 main · 2 canopy · 1 lower</span><span>Gap between panels</span><span>20 mm</span><span>Steel tube (all members)</span><span>40 × 40 × 2 mm</span><span>Main table low / high edge</span><span>0.70 / 4.01 m</span><span>Canopy low / high edge</span><span>4.00 / 5.66 m</span><span>Lower table low / high edge</span><span>0.70 / 1.54 m</span><span>Frames / posts</span><span>15 / 49</span><span>Under every post</span><span>concrete block 400 mm</span></div>
+ </section>
+
+ <section class="pane" data-pane="dust" hidden>
+  <h3>Dust &amp; cleaning</h3>
+  <p>Erbil dust settles fastest from May to September. Dust on the glass blocks light; the simulation assumes cleaning once a month.</p>
+  <label class="rng" for="dd">Days since the last cleaning <b id="ddv"></b></label><input id="dd" type="range" min="0" max="90" value="15">
+  <div class="live"><div class="kv"><span>Dust loss now</span><span id="dl">–</span><span>Electricity lost per day</span><span id="dk">–</span><span>Electricity lost per month</span><span id="dq">–</span></div></div>
+  <div class="btns" style="margin-top:8px"><button id="clean">🚿 Clean the panels</button><button id="dustOff">Hide dust</button></div>
+  <h3>Dust build-up per day (by month)</h3>
+  <div id="dustTab" class="kv"></div>
+ </section>
+</aside>
+
+<div id="hud">
+ <button data-cam="overview" class="on">Overview</button><button data-cam="top">Plan (north up)</button><button data-cam="main">Main table</button><button data-cam="canopy">Canopy</button><button data-cam="lower">Lower table</button><button data-cam="street">Street view</button><button data-cam="sunview">From the sun</button><button id="tour">▶ Tour</button>
+</div>
+
+<script src="js/three.min.js"></script><script src="js/OrbitControls.js"></script><script src="js/Pass.js"></script><script src="js/CopyShader.js"></script><script src="js/ShaderPass.js"></script><script src="js/MaskPass.js"></script><script src="js/EffectComposer.js"></script><script src="js/RenderPass.js"></script><script src="js/LuminosityHighPassShader.js"></script><script src="js/UnrealBloomPass.js"></script><script src="js/ACESFilmicToneMappingShader.js"></script><script src="js/GammaCorrectionShader.js"></script><script src="js/VignetteShader.js"></script><script src="js/FXAAShader.js"></script><script src="js/Sky.js"></script><script src="js/Lensflare.js"></script>
+<script src="js/villa_tex.js"></script><script src="js/villa_data.js"></script>
+<script src="js/villa_app.js"></script>
+</body>
+</html>
